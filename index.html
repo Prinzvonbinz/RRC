@@ -291,7 +291,7 @@ function joinLobby(){let code=$("codeInput").value.trim().toUpperCase();if(code.
 function onState(){
 if(!state)return;
 if(state.ended){localStorage.removeItem("rommeLobby");show("home");return;}
-if(!state.players.some(p=>p.id===myId)){localStorage.removeItem("rommeLobby");toast("Gekickt");show("home");return;}
+if(!state.players.some(p=>p.id===myId)){localStorage.removeItem("rommeLobby");show("home");return;}
 $("lobbyCode").textContent=lobbyCode;renderLobby();
 if(state.phase==="lobby")show("lobby");
 if(state.phase==="game"){show("game");renderGame();}
@@ -431,7 +431,7 @@ function rematch(){
 if(!isHost)return;
 state.phase="game";
 state.players.forEach(p=>state.scores[p.id]=Array(state.rounds).fill(null));
-sendState();onState();toast("Revanche 🔁");}
+sendState();onState();}
 function endLobby(){if(!isHost)return;state.ended=true;sendState();localStorage.removeItem("rommeLobby");setTimeout(()=>show("home"),300);}
 let savedLobby=localStorage.getItem("rommeLobby");
 if(savedLobby&&myName)connect(savedLobby,false);
