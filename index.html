@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Rommé</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:system-ui,sans-serif;word-break:normal;overflow-wrap:normal;hyphens:none}
+body{margin:0;min-height:100dvh;color:#fff;overflow-x:hidden;
+background:
+radial-gradient(circle at 20% 10%,rgba(245,197,66,.35),transparent 28%),
+radial-gradient(circle at 85% 20%,rgba(53,199,89,.35),transparent 30%),
+radial-gradient(circle at 50% 100%,rgba(0,0,0,.55),transparent 55%),
+linear-gradient(160deg,#17603c,#0a2e1d 55%,#04150d)}
+body:before{content:"♠ ♥ ♦ ♣ ♠ ♥ ♦ ♣";position:fixed;inset:auto -20px 70px -20px;
+font-size:90px;letter-spacing:28px;text-align:center;opacity:.07;pointer-events:none;
+animation:floatSuits 9s ease-in-out infinite alternate;white-space:nowrap}
+@keyframes floatSuits{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-28px) rotate(2deg)}}
+.screen{display:none;padding:18px 14px 118px;max-width:760px;margin:auto;position:relative;z-index:2}
+.screen.active{display:block;animation:screenIn .45s cubic-bezier(.2,1.4,.3,1)}
+@keyframes screenIn{from{opacity:0;transform:translateY(26px) scale(.98)}to{opacity:1;transform:none}}
+.logo{text-align:center;margin:26px 0 8px;animation:logoFloat 3s ease-in-out infinite}
+@keyframes logoFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1deg)}}
+.logoCards{font-size:54px;filter:drop-shadow(0 12px 18px rgba(0,0,0,.45))}
+h1{text-align:center;font-size:46px;margin:4px 0;white-space:nowrap;
+background:linear-gradient(180deg,#fff8d6,#f5c542 55%,#b97d10);
+-webkit-background-clip:text;background-clip:text;color:transparent;
+filter:drop-shadow(0 4px 0 rgba(0,0,0,.35))}
+.sub{text-align:center;opacity:.82;margin-bottom:22px;white-space:nowrap}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.07));
+border:1px solid rgba(255,255,255,.28);border-radius:26px;padding:17px;margin:13px 0;
+backdrop-filter:blur(16px);box-shadow:0 18px 40px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.35);
+animation:cardIn .5s both}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+input{width:100%;padding:16px;border-radius:17px;border:2px solid rgba(255,255,255,.3);
+background:rgba(0,0,0,.38);color:#fff;font-size:18px;outline:none;white-space:nowrap;
+box-shadow:inset 0 3px 10px rgba(0,0,0,.4)}
+input:focus{border-color:#f5c542;box-shadow:0 0 0 4px rgba(245,197,66,.22)}
+button{width:100%;padding:16px;border:none;border-radius:17px;font-size:17px;font-weight:900;
+cursor:pointer;margin:7px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+transition:transform .15s,filter .15s,box-shadow .15s;position:relative}
+button:hover{filter:brightness(1.07);transform:translateY(-1px)}
+button:active{transform:scale(.96)}
+.primary{background:linear-gradient(180deg,#ffe27a,#f5c542 55%,#d99a16);color:#201600;
+box-shadow:0 8px 0 #8a5d08,0 16px 28px rgba(0,0,0,.35)}
+.secondary{background:linear-gradient(180deg,#ffffff,#dce8df);color:#123524;
+box-shadow:0 8px 0 #8fa596,0 16px 28px rgba(0,0,0,.3)}
+.dark{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.danger{background:linear-gradient(180deg,#ff7a7e,#e5484d);color:#fff;box-shadow:0 8px 0 #8f1d22}
+.rule{display:flex;align-items:center;gap:11px;
+background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.07));
+border:1px solid rgba(255,255,255,.2);border-radius:19px;padding:13px;margin:9px 0;
+box-shadow:0 10px 24px rgba(0,0,0,.22);animation:cardIn .45s both}
+.ruleText{flex:1;font-size:15px;line-height:1.4}
+.val{display:inline-block;background:linear-gradient(180deg,#ffe27a,#f5c542);color:#201600;
+font-weight:1000;border-radius:10px;padding:3px 9px;cursor:pointer;white-space:nowrap;
+box-shadow:0 4px 0 #8a5d08;transition:.15s}
+.val:active{transform:translateY(3px);box-shadow:0 1px 0 #8a5d08}
+.val.drop{background:linear-gradient(180deg,#bdeaff,#7dd3fc);box-shadow:0 4px 0 #397b99}
+.toggle{width:58px;height:34px;flex:none;border-radius:99px;background:linear-gradient(180deg,#666,#444);
+position:relative;cursor:pointer;box-shadow:inset 0 3px 8px rgba(0,0,0,.5);transition:.25s}
+.toggle:after{content:"";position:absolute;width:28px;height:28px;border-radius:50%;
+background:linear-gradient(180deg,#fff,#cfd8d2);top:3px;left:3px;transition:.25s cubic-bezier(.2,1.6,.3,1);
+box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.toggle.on{background:linear-gradient(180deg,#57e68a,#20a84b)}
+.toggle.on:after{left:27px}
+.preset{display:flex;gap:8px;align-items:center}
+.preset b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smallBtn{width:auto;padding:10px 13px;font-size:14px;margin:0;border-radius:13px}
+.code{font-size:44px;text-align:center;font-weight:1000;letter-spacing:7px;color:#f5c542;
+text-shadow:0 5px 0 rgba(0,0,0,.35);animation:codePulse 1.8s ease-in-out infinite;white-space:nowrap}
+@keyframes codePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+.player{display:flex;align-items:center;gap:10px;
+background:linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.07));
+border:1px solid rgba(255,255,255,.2);border-radius:19px;padding:15px;margin:9px 0;
+box-shadow:0 12px 26px rgba(0,0,0,.24);animation:cardIn .45s both}
+.player b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{background:linear-gradient(180deg,#ffe27a,#f5c542);color:#201600;border-radius:99px;
+padding:5px 11px;font-weight:1000;white-space:nowrap;box-shadow:0 4px 0 #8a5d08}
+.bottomNav{position:fixed;left:10px;right:10px;bottom:10px;z-index:20;display:none;gap:8px;
+background:rgba(4,25,15,.88);border:1px solid rgba(255,255,255,.22);border-radius:24px;
+padding:9px;backdrop-filter:blur(16px);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.bottomNav.show{display:flex;animation:navIn .4s cubic-bezier(.2,1.4,.3,1)}
+@keyframes navIn{from{transform:translateY(90px)}to{transform:none}}
+.bottomNav button{margin:0;background:rgba(255,255,255,.13);color:#fff;border-radius:17px}
+.bottomNav button.active{background:linear-gradient(180deg,#ffe27a,#f5c542);color:#201600;
+box-shadow:0 6px 0 #8a5d08}
+.tableWrap{overflow:auto;max-height:68dvh;border-radius:22px;background:rgba(0,0,0,.32);
+border:1px solid rgba(255,255,255,.22);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+table{border-collapse:separate;border-spacing:0;min-width:100%}
+th,td{padding:11px;border-bottom:1px solid rgba(255,255,255,.14);
+border-right:1px solid rgba(255,255,255,.1);text-align:center;white-space:nowrap;background:rgba(255,255,255,.06)}
+th{position:sticky;top:0;background:linear-gradient(180deg,#256b47,#174c31);z-index:2}
+td:first-child,th:first-child{position:sticky;left:0;background:#123d28;z-index:3;font-weight:900}
+td.grey{opacity:.55}td.me{background:rgba(245,197,66,.24);opacity:1}
+.scoreInput{width:78px;padding:10px;text-align:center;font-size:17px;border-radius:13px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;
+justify-content:center;padding:16px;z-index:50;backdrop-filter:blur(6px)}
+.modal.open{display:flex}
+.modalBox{background:linear-gradient(160deg,#256b47,#123d28);border:1px solid rgba(255,255,255,.3);
+border-radius:28px;padding:22px;width:100%;max-width:460px;box-shadow:0 24px 60px rgba(0,0,0,.55);
+animation:pop .35s cubic-bezier(.2,1.6,.3,1)}
+@keyframes pop{from{opacity:0;transform:scale(.82) translateY(24px)}to{opacity:1;transform:none}}
+.modalBox h2{text-align:center;white-space:nowrap}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:26px 0}
+.place{flex:1;text-align:center;border-radius:20px 20px 0 0;padding:15px 6px;
+white-space:nowrap;overflow:hidden;box-shadow:0 -12px 30px rgba(0,0,0,.25);
+animation:podiumUp .8s cubic-bezier(.2,1.4,.3,1) both}
+.place div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p1{height:180px;background:linear-gradient(180deg,#ffe27a,#d99a16);color:#201600;animation-delay:.25s}
+.p2{height:138px;background:linear-gradient(180deg,#fff,#aeb9c6);color:#111;animation-delay:.1s}
+.p3{height:112px;background:linear-gradient(180deg,#f0b27a,#b96f32);color:#201600}
+@keyframes podiumUp{from{transform:translateY(190px)}to{transform:none}}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#fff;color:#111;
+padding:13px 17px;border-radius:16px;font-weight:900;display:none;z-index:99;white-space:nowrap;
+box-shadow:0 16px 36px rgba(0,0,0,.4);animation:pop .3s both}
+.confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:90;pointer-events:none;
+animation:fall 2.8s linear forwards}
+@keyframes fall{to{transform:translateY(110dvh) rotate(720deg);opacity:.2}}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<section class="screen active" id="screen-home">
+<div class="logo"><div class="logoCards">🂡 🂱 🃁</div><h1>Rommé</h1></div>
+<div class="sub">Lobby · Regeln · Punkte</div>
+<div class="card">
+<input id="nameInput" placeholder="Dein Name" maxlength="18">
+<button class="primary" onclick="openRules()">Lobby erstellen</button>
+<button class="secondary" onclick="openJoin()">Lobby beitreten</button>
+</div>
+</section>
+
+<section class="screen" id="screen-join">
+<h1>Beitreten</h1>
+<div class="card">
+<input id="codeInput" placeholder="Code" maxlength="6" style="text-transform:uppercase;text-align:center;font-size:30px;letter-spacing:6px">
+<button class="primary" onclick="joinLobby()">Beitreten</button>
+<button class="dark" onclick="show('home')">Zurück</button>
+</div>
+</section>
+
+<section class="screen" id="screen-rules">
+<h1>Regeln</h1>
+<div id="rulesList"></div>
+<div class="card">
+<button class="secondary" onclick="askPresetName()">Als Preset speichern</button>
+<div id="presetList"></div>
+</div>
+<button class="primary" onclick="createLobby()">Weiter</button>
+<button class="dark" onclick="show('home')">Zurück</button>
+</section>
+
+<section class="screen" id="screen-lobby">
+<div class="card"><div class="sub">Code</div><div class="code" id="lobbyCode">------</div></div>
+<div id="lobbyPlayers"></div>
+<button class="primary" id="startBtn" onclick="startGame()">Start</button>
+<button class="danger" onclick="askLeave()">Lobby verlassen</button>
+</section>
+
+<section class="screen" id="screen-game">
+<div id="tab-players"></div>
+<div id="tab-rules" style="display:none"></div>
+<div id="tab-table" style="display:none"></div>
+</section>
+
+<section class="screen" id="screen-result"></section>
+<section class="screen" id="screen-podium"></section>
+
+<nav class="bottomNav" id="bottomNav">
+<button id="nav-players" onclick="switchTab('players')">👥 Spieler</button>
+<button id="nav-rules" onclick="switchTab('rules')">📜 Regeln</button>
+<button id="nav-table" onclick="switchTab('table')">🏆 Punkte</button>
+</nav>
+
+<div class="modal" id="modal"><div class="modalBox" id="modalBox"></div></div>
+
+<script>
+const SERVER_URL="wss://DEIN-WORKER.workers.dev";
+const $=id=>document.getElementById(id);
+let myName=localStorage.getItem("rommeName")||"";
+let myId=localStorage.getItem("rommeId")||crypto.randomUUID();
+localStorage.setItem("rommeId",myId);
+$("nameInput").value=myName;
+$("nameInput").addEventListener("input",e=>{
+myName=e.target.value.trim();localStorage.setItem("rommeName",myName);});
+function toast(t){$("toast").textContent=t;$("toast").style.display="block";
+setTimeout(()=>$("toast").style.display="none",2400);}
+function show(name){
+document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+$("screen-"+name).classList.add("active");
+$("bottomNav").classList.toggle("show",name==="game");}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function confetti(){
+for(let i=0;i<70;i++){
+let d=document.createElement("div");d.className="confetti";
+d.style.left=Math.random()*100+"vw";
+d.style.background=["#f5c542","#57e68a","#ff5e9a","#7dd3fc","#fff"][i%5];
+d.style.animationDelay=(Math.random()*.5)+"s";
+document.body.appendChild(d);setTimeout(()=>d.remove(),3600);}}
+const RULE_DEFS=[
+{id:"handCards",text:"Handkarten: {v}",value:13},
+{id:"jokers",text:"Joker pro Spiel: {v}",value:3},
+{id:"aceSeq",text:"Ass-Folge: {v}",value:"König → Ass",options:["König → Ass","Ass → 2"]},
+{id:"jokerValue",text:"Joker zählt {v} Augen",value:20},
+{id:"aceValue",text:"Ass zählt {v} Augen",value:11},
+{id:"faceValue",text:"König/Dame/Bube zählen {v} Augen",value:10},
+{id:"numberValue",text:"Zahlen zählen {v}",value:"ihren Wert",options:["ihren Wert","immer 5","immer 10"]},
+{id:"cut",text:"Abheben ist Pflicht",value:true},
+{id:"cutMin",text:"Mindestens {v} Karten abheben",value:4},
+{id:"cutLeave",text:"Mindestens {v} Karten liegen lassen",value:4},
+{id:"thrownCard",text:"Aufgeworfene Karte = neu geben",value:true},
+{id:"wrongCount",text:"Falsche Kartenzahl = neu geben",value:true},
+{id:"wrongCountFix",text:"Falsche Kartenzahl korrigieren erlaubt",value:true},
+{id:"wrongCountNoLay",text:"Bei falscher Kartenzahl nicht auslegen",value:true},
+{id:"layPoints",text:"Auslegen: {v} Punkte",value:40},
+{id:"layJoker",text:"Auslegen {v} Joker",value:"ohne",options:["ohne","mit"]},
+{id:"attachAfterLay",text:"Nach Auslegen sofort anlegen",value:true},
+{id:"swapAfterLay",text:"Nach Auslegen sofort Joker tauschen",value:true},
+{id:"changeLaid",text:"Ausgelegtes verändern erlaubt",value:false},
+{id:"minSet",text:"Mindestens {v} Karten pro Satz/Folge",value:3},
+{id:"moreSetsUnder",text:"Weitere Sätze unter {v} Augen erlaubt",value:40},
+{id:"takeBack",text:"Nicht erreichte Augen zurücknehmen",value:true},
+{id:"jokerDiscard",text:"Joker als Abwurfkarte erlaubt",value:false},
+{id:"jokerTogether",text:"Joker nebeneinander erlaubt",value:false},
+{id:"jokerMajority",text:"Joker in Überzahl erlaubt",value:false},
+{id:"jokerAsCard",text:"Joker zählt als ersetzte Karte",value:true},
+{id:"jokerSwapMin",text:"Joker aus Satz erst ab {v} Karten tauschen",value:4},
+{id:"swappedJokerUse",text:"Eingetauschter Joker sofort verwenden",value:true},
+{id:"jokerFinishOnly",text:"Joker nur zum Beenden ablegen",value:true},
+{id:"openDraw",text:"Vom offenen Stapel ziehen",value:true},
+{id:"openDrawDiscard",text:"Gezogene offene Karte sofort ablegen",value:false},
+{id:"lastOpenDraw",text:"Mit letzter Karte offen ziehen zum Beenden",value:true},
+{id:"sayCount",text:"Kartenzahl auf Verlangen sagen",value:true},
+{id:"visibleCards",text:"Karten sichtbar halten",value:true},
+{id:"lastDiscard",text:"Letzte Karte auf offenen Stapel",value:true},
+{id:"emptyDeckEnd",text:"Reststapel leer = Spielende",value:true},
+{id:"countOpen",text:"Augen offen nachzählen",value:true},
+{id:"super",text:"Super-Rommé: {v} Punkte",value:15},
+{id:"handNoLay",text:"Hand-Rommé ohne Auslegen: {v} Punkte",value:12},
+{id:"handNoAttach",text:"Hand-Rommé ohne Anlegen: {v} Punkte",value:10},
+{id:"handAttach",text:"Hand-Rommé mit Anlegen: {v} Punkte",value:8},
+{id:"romme",text:"Rommé einfach: {v} Punkte",value:5},
+{id:"score10",text:"Bis 10 Augen: {v} Punkte",value:3},
+{id:"score30",text:"11 bis 30 Augen: {v} Punkte",value:2},
+{id:"score31",text:"Ab 31 Augen eröffnet: {v} Punkt",value:1},
+{id:"score100",text:"Bis 100 Augen nicht eröffnet: {v} Punkte",value:0},
+{id:"scoreOver100",text:"Über 100 Augen nicht eröffnet: {v} Punkt",value:-1},
+{id:"multiplier",text:"Wertungspunkte mal {v}",value:10},
+{id:"subtractEyes",text:"Augenpunkte danach abziehen",value:true},
+{id:"minusAllowed",text:"Minusergebnisse erlaubt",value:true},
+{id:"rounds",text:"Runden am Anfang: {v}",value:10},
+{id:"selfScore",text:"Spieler tragen eigene Punkte ein",value:true},
+{id:"hostEditScore",text:"Host darf bestätigte Punkte ändern",value:true}];
+function standardRules(){
+let r={};RULE_DEFS.forEach(d=>r[d.id]={on:true,value:d.value});return r;}
+let currentRules=standardRules();
+let presets=JSON.parse(localStorage.getItem("rommePresets2")||"null");
+if(!presets){presets=[{name:"Standard",rules:standardRules(),standard:true}];savePresets();}
+function savePresets(){localStorage.setItem("rommePresets2",JSON.stringify(presets));}
+function ruleText(def,state,editable){
+let text=esc(def.text);
+if(text.includes("{v}")){
+let cls=def.options?"val drop":"val";
+let click=editable?`onclick="editRuleValue('${def.id}')"`:"";
+text=text.replace("{v}",`<span class="${cls}" ${click}>${esc(state.value)}</span>`);}
+return text;}
+function renderRules(){
+$("rulesList").innerHTML=RULE_DEFS.map((def,i)=>{
+let st=currentRules[def.id];
+return `<div class="rule" style="animation-delay:${Math.min(i*25,500)}ms">
+<div class="ruleText">${ruleText(def,st,true)}</div>
+<div class="toggle ${st.on?"on":""}" onclick="toggleRule('${def.id}')"></div></div>`;}).join("");
+renderPresets();}
+function toggleRule(id){currentRules[id].on=!currentRules[id].on;renderRules();}
+function editRuleValue(id){
+let def=RULE_DEFS.find(r=>r.id===id),st=currentRules[id];
+if(def.options){
+openModal(`<h2>Wählen</h2>`+
+def.options.map(o=>`<button class="secondary" onclick="setRuleValue('${id}','${o}')">${o}</button>`).join("")+
+`<button class="dark" onclick="closeModal()">Abbrechen</button>`);
+}else{
+openModal(`<h2>Wert ändern</h2>
+<input id="ruleValueInput" type="number" inputmode="numeric" value="${st.value}">
+<button class="primary" onclick="saveRuleNumber('${id}')">OK</button>
+<button class="dark" onclick="closeModal()">Abbrechen</button>`);
+setTimeout(()=>$("ruleValueInput").focus(),50);}}
+function setRuleValue(id,v){currentRules[id].value=v;closeModal();renderRules();}
+function saveRuleNumber(id){
+let v=parseInt($("ruleValueInput").value,10);
+if(!isNaN(v))currentRules[id].value=v;
+closeModal();renderRules();}
+function renderPresets(){
+$("presetList").innerHTML=presets.map((p,i)=>`
+<div class="preset card"><b>${esc(p.name)}</b>
+<button class="smallBtn secondary" onclick="loadPreset(${i})">Laden</button>
+<button class="smallBtn dark" onclick="editPreset(${i})">✏️</button>
+${p.standard?"":`<button class="smallBtn danger" onclick="deletePreset(${i})">🗑️</button>`}
+</div>`).join("");}
+function loadPreset(i){currentRules=JSON.parse(JSON.stringify(presets[i].rules));renderRules();toast("Preset geladen");}
+function askPresetName(editIndex){
+openModal(`<h2>Preset speichern</h2>
+<input id="presetName" placeholder="Name" value="${editIndex!==undefined?esc(presets[editIndex].name):""}">
+<button class="primary" onclick="savePreset(${editIndex===undefined?"null":editIndex})">Speichern</button>
+<button class="dark" onclick="closeModal()">Abbrechen</button>`);}
+function savePreset(editIndex){
+let name=$("presetName").value.trim();if(!name)return;
+if(editIndex!==null&&editIndex!==undefined){
+presets[editIndex].name=name;
+presets[editIndex].rules=JSON.parse(JSON.stringify(currentRules));
+}else presets.push({name:name,rules:JSON.parse(JSON.stringify(currentRules))});
+savePresets();closeModal();renderPresets();}
+function editPreset(i){loadPreset(i);askPresetName(i);}
+function deletePreset(i){
+openModal(`<h2>Preset löschen?</h2>
+<button class="danger" onclick="presets.splice(${i},1);savePresets();closeModal();renderPresets()">Löschen</button>
+<button class="dark" onclick="closeModal()">Abbrechen</button>`);}
+function openModal(html){$("modalBox").innerHTML=html;$("modal").classList.add("open");}
+function closeModal(){$("modal").classList.remove("open");}
+function needName(){
+myName=$("nameInput").value.trim();
+if(!myName){toast("Name eingeben");return false;}
+localStorage.setItem("rommeName",myName);return true;}
+function openRules(){if(needName()){renderRules();show("rules");}}
+function openJoin(){if(needName())show("join");}
+let ws=null,state=null,isHost=false,lobbyCode="";
+function connect(code,create){
+lobbyCode=code;
+ws=new WebSocket(SERVER_URL+"/lobby/"+code);
+ws.onopen=()=>{
+ws.send(JSON.stringify({type:create?"create":"join",id:myId,name:myName,
+rules:create?currentRules:null}));
+localStorage.setItem("rommeLobby",code);};
+ws.onmessage=e=>{
+let msg=JSON.parse(e.data);
+if(msg.type==="state"){state=msg.state;isHost=state.hostId===myId;onState();}
+if(msg.type==="error"){toast(msg.message);show("home");}};
+ws.onclose=()=>{
+if(localStorage.getItem("rommeLobby")===code&&state&&!state.ended)
+setTimeout(()=>connect(code,false),1500);};}
+function sendState(){
+if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"state",state:state}));}
+function createLobby(){
+let code=Math.random().toString(36).slice(2,8).toUpperCase();
+connect(code,true);show("lobby");}
+function joinLobby(){
+let code=$("codeInput").value.trim().toUpperCase();
+if(code.length<4){toast("Code eingeben");return;}
+connect(code,false);show("lobby");}
+function onState(){
+if(!state)return;
+if(state.ended){localStorage.removeItem("rommeLobby");show("home");return;}
+if(!state.players.some(p=>p.id===myId)){localStorage.removeItem("rommeLobby");toast("Gekickt");show("home");return;}
+$("lobbyCode").textContent=lobbyCode;
+renderLobby();
+if(state.phase==="lobby")show("lobby");
+if(state.phase==="game"){show("game");renderGame();}
+if(state.phase==="result"){show("result");renderResult();confetti();}
+if(state.phase==="podium"){show("podium");renderPodium();}}
+function renderLobby(){
+$("lobbyPlayers").innerHTML=state.players.map((p,i)=>`
+<div class="player" style="animation-delay:${i*70}ms">
+<b>${esc(p.name)} ${p.id===state.hostId?"👑":""}</b>
+<span class="badge">🏆 ${p.wins||0}</span>
+${isHost&&p.id!==myId?`<button class="smallBtn danger" onclick="askKick('${p.id}')">Kick</button>`:""}
+</div>`).join("");
+$("startBtn").style.display=isHost?"block":"none";}
+function askKick(id){
+let p=state.players.find(x=>x.id===id);
+openModal(`<h2>${esc(p.name)} kicken?</h2>
+<button class="danger" onclick="kickPlayer('${id}')">Kicken</button>
+<button class="dark" onclick="closeModal()">Abbrechen</button>`);}
+function kickPlayer(id){
+state.players=state.players.filter(p=>p.id!==id);
+delete state.scores[id];closeModal();sendState();onState();}
+function askLeave(){
+openModal(`<h2>Wirklich verlassen?</h2>
+<button class="danger" onclick="leaveLobby()">Verlassen</button>
+<button class="dark" onclick="closeModal()">Abbrechen</button>`);}
+function leaveLobby(){
+closeModal();
+if(ws)ws.send(JSON.stringify({type:"leave",id:myId}));
+localStorage.removeItem("rommeLobby");state=null;show("home");}
+function startGame(){
+if(!isHost)return;
+state.phase="game";
+state.rounds=state.rules.rounds.value||10;
+state.scores={};
+state.players.forEach(p=>state.scores[p.id]=Array(state.rounds).fill(null));
+sendState();onState();}
+function switchTab(tab){
+["players","rules","table"].forEach(t=>{
+$("tab-"+t).style.display=t===tab?"block":"none";
+$("nav-"+t).classList.toggle("active",t===tab);});}
+function orderedPlayers(){
+let me=state.players.find(p=>p.id===myId);
+return me?[me,...state.players.filter(p=>p.id!==myId)]:state.players;}
+function renderGame(){
+let active=document.querySelector(".bottomNav button.active");
+switchTab(active?active.id.replace("nav-",""):"players");
+$("tab-players").innerHTML=state.players.map((p,i)=>`
+<div class="player" style="animation-delay:${i*60}ms"
+${isHost&&p.id!==myId?`onclick="askKick('${p.id}')"`:""}>
+<b>${esc(p.name)} ${p.id===state.hostId?"👑":""}</b>
+<span class="badge">🏆 ${p.wins||0}</span>
+${p.id===myId?`<button class="smallBtn dark" onclick="event.stopPropagation();askLeave()">🚪</button>`:""}
+</div>`).join("");
+$("tab-rules").innerHTML=RULE_DEFS
+.filter(d=>state.rules[d.id].on)
+.map((d,i)=>`<div class="rule" style="animation-delay:${Math.min(i*25,500)}ms">
+<div class="ruleText">${ruleText(d,state.rules[d.id],false)}</div></div>`).join("");
+renderTable();}
+function currentRound(){
+for(let r=0;r<state.rounds;r++)
+if(state.players.some(p=>state.scores[p.id][r]===null))return r;
+return state.rounds;}
+function canEdit(playerId,round){
+if(round>currentRound())return false;
+if(isHost)return true;
+return state.rules.selfScore.on&&playerId===myId&&round===currentRound();}
+function renderTable(){
+let players=orderedPlayers(),cur=currentRound();
+let html=`<div class="tableWrap"><table><tr><th>Runde</th>`+
+players.map(p=>`<th>${esc(p.name)}</th>`).join("")+"</tr>";
+for(let r=0;r<state.rounds;r++){
+html+=`<tr><td>${isHost?`<button class="smallBtn danger" onclick="askRemoveRound(${r})">−</button>`:""} ${r+1}</td>`;
+players.forEach(p=>{
+let v=state.scores[p.id][r];
+let editable=canEdit(p.id,r)&&(v===null||isHost);
+html+=`<td class="${p.id===myId?"me":"grey"}">`+
+(editable?`<input class="scoreInput" type="number" inputmode="numeric"
+value="${v===null?"":v}" placeholder="-"
+onchange="confirmScore('${p.id}',${r},this.value)">`
+:(v===null?"":v===0?"-":v))+"</td>";});
+html+="</tr>";}
+if(isHost)html+=`<tr><td><button class="smallBtn secondary" onclick="addRound()">+</button></td>`+
+players.map(()=>"<td></td>").join("")+"</tr>";
+html+=`<tr><td>Summe</td>`+players.map(p=>
+`<td><b>${state.scores[p.id].reduce((a,v)=>a+(v||0),0)}</b></td>`).join("")+"</tr>";
+html+=`<tr><td>${isHost?`<button class="smallBtn primary" onclick="askFinal()">=</button>`:"="}</td>`+
+players.map(()=>"<td></td>").join("")+"</tr></table></div>";
+$("tab-table").innerHTML=html;}
+function confirmScore(playerId,round,value){
+let v=value===""?0:parseInt(value,10);if(isNaN(v))return;
+openModal(`<h2>${v===0?"-":v} eintragen?</h2>
+<button class="primary" onclick="saveScore('${playerId}',${round},${v})">Bestätigen</button>
+<button class="dark" onclick="closeModal();renderTable()">Abbrechen</button>`);}
+function saveScore(playerId,round,v){
+state.scores[playerId][round]=v;closeModal();sendState();renderTable();}
+function addRound(){
+if(!isHost)return;state.rounds++;
+state.players.forEach(p=>state.scores[p.id].push(null));
+sendState();renderTable();}
+function askRemoveRound(r){
+openModal(`<h2>Runde ${r+1} entfernen?</h2>
+<button class="danger" onclick="removeRound(${r})">Entfernen</button>
+<button class="dark" onclick="closeModal()">Abbrechen</button>`);}
+function removeRound(r){
+state.rounds--;
+state.players.forEach(p=>state.scores[p.id].splice(r,1));
+closeModal();sendState();renderTable();}
+function rankings(){
+return state.players.map(p=>{
+let scores=state.scores[p.id].map(v=>v||0);
+return{player:p,total:scores.reduce((a,v)=>a+v,0),
+wins:scores.filter(v=>v>0).length,
+best:Math.max(...scores,0),worst:Math.min(...scores,0)};})
+.sort((a,b)=>b.total-a.total);}
+function askFinal(){
+openModal(`<h2>Finales Ergebnis?</h2>
+<button class="primary" onclick="finalResult()">Ja</button>
+<button class="dark" onclick="closeModal()">Abbrechen</button>`);}
+function finalResult(){
+if(!isHost)return;
+let winner=rankings()[0].player;
+let p=state.players.find(x=>x.id===winner.id);
+p.wins=(p.wins||0)+1;state.phase="result";
+closeModal();sendState();onState();}
+function myTitles(){
+let rank=rankings(),me=rank.find(r=>r.player.id===myId),titles=[];
+if(me.wins===Math.max(...rank.map(r=>r.wins)))titles.push("👑 Meiste Rundensiege");
+if(me.best===Math.max(...rank.map(r=>r.best)))titles.push("🔥 Höchste Runde");
+if(me.total===Math.max(...rank.map(r=>r.total)))titles.push("🏆 Gesamtsieger");
+if(me.worst===Math.min(...rank.map(r=>r.worst)))titles.push("💀 Tiefste Runde");
+return titles.length?titles:["🃏 Rommé-Spieler"];}
+function renderResult(){
+let rank=rankings(),index=rank.findIndex(r=>r.player.id===myId),me=rank[index];
+$("screen-result").innerHTML=`<div class="card" style="text-align:center">
+<div style="font-size:72px;animation:logoFloat 2s ease-in-out infinite">
+${index===0?"🥇":index===1?"🥈":index===2?"🥉":"🃏"}</div>
+<h1>${index+1}. Platz</h1>
+<div style="font-size:32px;font-weight:1000">${me.total} Punkte</div>
+${myTitles().map(t=>`<span class="badge" style="display:inline-block;margin:7px">${t}</span>`).join("")}
+<button class="primary" onclick="show('podium');renderPodium()">Weiter</button></div>`;}
+function renderPodium(){
+let rank=rankings();
+let top=rank[1]?[rank[1],rank[0],rank[2]].filter(Boolean):[rank[0]];
+let classes=rank[1]?["p2","p1","p3"]:["p1"];
+let medals=rank[1]?["🥈","🥇","🥉"]:["🥇"];
+$("screen-podium").innerHTML=`
+<div class="podium">${top.map((r,i)=>`
+<div class="place ${classes[i]}"><div style="font-size:42px">${medals[i]}</div>
+<div><b>${esc(r.player.name)}</b></div><div>${r.total}</div></div>`).join("")}</div>
+${rank.slice(3).map((r,i)=>`<div class="player"><b>${i+4}. ${esc(r.player.name)}</b>
+<span class="badge">${r.total}</span></div>`).join("")}
+${isHost?`<button class="primary" onclick="endLobby()">Weiter</button>`:""}`;}
+function endLobby(){
+state.ended=true;sendState();
+localStorage.removeItem("rommeLobby");
+setTimeout(()=>show("home"),300);}
+let savedLobby=localStorage.getItem("rommeLobby");
+if(savedLobby&&myName)connect(savedLobby,false);
+</script>
+</body>
+</html>
