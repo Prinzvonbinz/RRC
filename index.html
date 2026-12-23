@@ -83,29 +83,44 @@ td.grey{opacity:.55}td.me{background:rgba(245,197,66,.24);opacity:1}
 </head>
 <body>
 <div class="toast" id="toast"></div>
+
 <section class="screen active" id="screen-home">
 <div class="logo"><div class="logoCards">🂡 🂱 🃁</div><h1>Rommé</h1></div>
 <div class="sub">Lobby · Regeln · Punkte</div>
 <div class="card">
 <input id="nameInput" placeholder="Dein Name" maxlength="18">
-<button class="primary" onclick="openRules()">Lobby erstellen</button>
+<button class="primary" onclick="openMode()">Lobby erstellen</button>
 <button class="secondary" onclick="openJoin()">Lobby beitreten</button>
-</div></section>
+</div>
+</section>
+
+<section class="screen" id="screen-mode">
+<h1>Lobby erstellen</h1>
+<div class="card">
+<button class="primary" onclick="openRules('online')">🌐 Online</button>
+<button class="secondary" onclick="openRules('offline')">📴 Offline</button>
+<button class="dark" onclick="show('home')">Zurück</button>
+</div>
+</section>
+
 <section class="screen" id="screen-join"><h1>Beitreten</h1>
 <div class="card">
 <input id="codeInput" placeholder="Code" maxlength="6" style="text-transform:uppercase;text-align:center;font-size:30px;letter-spacing:6px">
 <button class="primary" onclick="joinLobby()">Beitreten</button>
 <button class="dark" onclick="show('home')">Zurück</button>
-</div></section>
+</div>
+</section>
+
 <section class="screen" id="screen-rules"><h1>Regeln</h1>
 <div id="rulesList"></div>
 <div class="card">
 <button class="secondary" onclick="askPresetName()">Als Preset speichern</button>
 <div id="presetList"></div>
 </div>
-<button class="primary" onclick="createLobby()">Weiter</button>
-<button class="dark" onclick="show('home')">Zurück</button>
+<button class="primary" onclick="rulesNext()">Weiter</button>
+<button class="dark" onclick="show('mode')">Zurück</button>
 </section>
+
 <section class="screen" id="screen-lobby">
 <div class="card"><div class="sub" id="connStatus">Code</div>
 <div class="code" id="lobbyCode">------</div>
@@ -114,19 +129,24 @@ td.grey{opacity:.55}td.me{background:rgba(245,197,66,.24);opacity:1}
 <button class="primary" id="startBtn" onclick="startGame()">Start</button>
 <button class="danger" onclick="askLeave()">Lobby verlassen</button>
 </section>
+
 <section class="screen" id="screen-game">
 <div id="tab-players"></div>
 <div id="tab-rules" style="display:none"></div>
 <div id="tab-table" style="display:none"></div>
 </section>
+
 <section class="screen" id="screen-result"></section>
 <section class="screen" id="screen-podium"></section>
+
 <nav class="bottomNav" id="bottomNav">
 <button id="nav-players" onclick="switchTab('players')">👥 Spieler</button>
 <button id="nav-rules" onclick="switchTab('rules')">📜 Regeln</button>
 <button id="nav-table" onclick="switchTab('table')">🏆 Punkte</button>
 </nav>
+
 <div class="modal" id="modal"><div class="modalBox" id="modalBox"></div></div>
+
 <div class="numpadWrap" id="numpadWrap">
 <div class="numDisplay" id="numDisplay">-</div>
 <div class="numpad">
@@ -136,10 +156,13 @@ td.grey{opacity:.55}td.me{background:rgba(245,197,66,.24);opacity:1}
 <button onclick="numKey('-')">−</button><button onclick="numKey('0')">0</button><button onclick="numKey('back')">⌫</button>
 <button class="dark" onclick="closeNumpad()">Abbrechen</button>
 <button class="ok" style="grid-column:span 2" onclick="numOk()">OK</button>
-</div></div>
+</div>
+</div>
+
 <script>
-const SERVER_URL="wss://rrc.leo-binz-2805.workers.dev";
+const SERVER_URL="wss://rrc.DEINNAME.workers.dev";
 const $=id=>document.getElementById(id);
+let mode="online";
 let myName=localStorage.getItem("rommeName")||"";
 let myId=localStorage.getItem("rommeId")||crypto.randomUUID();
 localStorage.setItem("rommeId",myId);
@@ -149,23 +172,18 @@ function toast(t){$("toast").textContent=t;$("toast").style.display="block";setT
 function show(name){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$("screen-"+name).classList.add("active");$("bottomNav").classList.toggle("show",name==="game");}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function confetti(){for(let i=0;i<70;i++){let d=document.createElement("div");d.className="confetti";d.style.left=Math.random()*100+"vw";d.style.background=["#f5c542","#57e68a","#ff5e9a","#7dd3fc","#fff"][i%5];d.style.animationDelay=(Math.random()*.5)+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),3600);}}
+
 let numValue="",numCallback=null;
-function openNumpad(start,callback){
-numValue=start===null||start===undefined?"":String(start);
-numCallback=callback;renderNum();
-$("numpadWrap").classList.add("open");}
+function openNumpad(start,callback){numValue=start===null||start===undefined?"":String(start);numCallback=callback;renderNum();$("numpadWrap").classList.add("open");}
 function renderNum(){$("numDisplay").textContent=numValue===""?"-":numValue;}
-function numKey(k){
-if(navigator.vibrate)navigator.vibrate(12);
+function numKey(k){if(navigator.vibrate)navigator.vibrate(12);
 if(k==="back")numValue=numValue.slice(0,-1);
 else if(k==="-"){if(numValue==="")numValue="-";else if(numValue==="-")numValue="";}
 else{if(numValue.replace("-","").length<6)numValue+=k;}
 renderNum();}
 function closeNumpad(){$("numpadWrap").classList.remove("open");numCallback=null;}
-function numOk(){
-let v=numValue===""||numValue==="-"?0:parseInt(numValue,10);
-let cb=numCallback;closeNumpad();
-if(cb&&!isNaN(v))cb(v);}
+function numOk(){let v=numValue===""||numValue==="-"?0:parseInt(numValue,10);let cb=numCallback;closeNumpad();if(cb&&!isNaN(v))cb(v);}
+
 const RULE_DEFS=[
 {type:"locked",text:"Satz: 3–4 gleiche Werte, verschiedene Farben"},
 {type:"locked",text:"Folge: gleiche Farbe, aufeinanderfolgend"},
@@ -217,17 +235,18 @@ const RULE_DEFS=[
 {id:"minusAllowed",type:"toggle",text:"Minusergebnisse sind erlaubt",value:true},
 {id:"selfScore",type:"toggle",text:"Spieler tragen ihre eigenen Punkte ein",value:true},
 {id:"hostEditScore",type:"toggle",text:"Host darf bestätigte Punkte noch ändern",value:true}];
+
 function standardRules(){let r={};RULE_DEFS.forEach(d=>{if(d.id)r[d.id]={on:d.type==="toggle"?d.value:true,value:d.value};});return r;}
 let currentRules=standardRules();
 let presets=JSON.parse(localStorage.getItem("rommePresets3")||"null");
 if(!presets){presets=[{name:"Standard",rules:standardRules()}];savePresets();}
 function savePresets(){localStorage.setItem("rommePresets3",JSON.stringify(presets));}
-function ruleText(def,state,editable){
+function ruleText(def,st,editable){
 let text=esc(def.text);
 if(text.includes("{v}")){
 let cls=def.type==="choice"?"val drop":"val";
 let click=editable?`onclick="editRuleValue('${def.id}')"`:"";
-text=text.replace("{v}",`<span class="${cls}" ${click}>${esc(state.value)}</span>`);}
+text=text.replace("{v}",`<span class="${cls}" ${click}>${esc(st.value)}</span>`);}
 return text;}
 function renderRules(){
 $("rulesList").innerHTML=RULE_DEFS.map((def,i)=>{
@@ -270,12 +289,15 @@ openModal(`<h2>Preset löschen?</h2>
 function openModal(html){$("modalBox").innerHTML=html;$("modal").classList.add("open");}
 function closeModal(){$("modal").classList.remove("open");}
 function needName(){myName=$("nameInput").value.trim();if(!myName){toast("Name eingeben");return false;}localStorage.setItem("rommeName",myName);return true;}
-function openRules(){if(needName()){renderRules();show("rules");}}
-function openJoin(){if(needName())show("join");}
+function openMode(){if(needName())show("mode");}
+function openRules(selectedMode){mode=selectedMode;renderRules();show("rules");}
+function openJoin(){if(needName()){mode="online";show("join");}}
+function rulesNext(){if(mode==="online")createLobby();else startOffline();}
+
 let ws=null,state=null,isHost=false,lobbyCode="";
 function copyCode(){navigator.clipboard&&navigator.clipboard.writeText(lobbyCode);toast("Code kopiert 📋");}
 function connect(code,create){
-lobbyCode=code;$("lobbyCode").textContent=code;$("connStatus").textContent="Verbinde...";
+mode="online";lobbyCode=code;$("lobbyCode").textContent=code;$("connStatus").textContent="Verbinde...";
 ws=new WebSocket(SERVER_URL+"/lobby/"+code);
 ws.onopen=()=>{$("connStatus").textContent="Verbunden ✓";
 ws.send(JSON.stringify({type:create?"create":"join",id:myId,name:myName,rules:create?currentRules:null}));
@@ -284,20 +306,40 @@ ws.onerror=()=>{$("connStatus").textContent="Cloudflare Fehler ❌";};
 ws.onmessage=e=>{let msg=JSON.parse(e.data);
 if(msg.type==="state"){state=msg.state;isHost=state.hostId===myId;onState();}
 if(msg.type==="error"){toast(msg.message);show("home");}};
-ws.onclose=()=>{if(localStorage.getItem("rommeLobby")===code&&state&&!state.ended)setTimeout(()=>connect(code,false),1500);};}
-function sendState(){if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"state",state:state}));}
+ws.onclose=()=>{if(mode==="online"&&localStorage.getItem("rommeLobby")===code&&state&&!state.ended)setTimeout(()=>connect(code,false),1500);};}
+function sendState(){if(mode==="offline")return;if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"state",state:state}));}
 function createLobby(){let code=Math.random().toString(36).slice(2,8).toUpperCase();connect(code,true);show("lobby");}
 function joinLobby(){let code=$("codeInput").value.trim().toUpperCase();if(code.length<4){toast("Code eingeben");return;}connect(code,false);show("lobby");}
+
+function startOffline(){
+isHost=true;
+state={phase:"game",hostId:myId,rules:JSON.parse(JSON.stringify(currentRules)),
+rounds:currentRules.rounds.value||10,players:[{id:myId,name:myName}],scores:{},ended:false};
+state.scores[myId]=Array(state.rounds).fill(null);
+show("game");renderGame();switchTab("players");}
+function addOfflinePlayer(){
+let input=$("offlineName"),name=input.value.trim();
+if(!name)return;
+let id=crypto.randomUUID();
+state.players.push({id:id,name:name});
+state.scores[id]=Array(state.rounds).fill(null);
+renderGame();switchTab("players");}
+function removeOfflinePlayer(id){
+state.players=state.players.filter(p=>p.id!==id);
+delete state.scores[id];
+renderGame();switchTab("players");}
+
 function onState(){
 if(!state)return;
 if(state.ended){localStorage.removeItem("rommeLobby");show("home");return;}
-if(!state.players.some(p=>p.id===myId)){localStorage.removeItem("rommeLobby");show("home");return;}
+if(mode==="online"&&!state.players.some(p=>p.id===myId)){localStorage.removeItem("rommeLobby");toast("Gekickt");show("home");return;}
 $("lobbyCode").textContent=lobbyCode;renderLobby();
 if(state.phase==="lobby")show("lobby");
 if(state.phase==="game"){show("game");renderGame();}
 if(state.phase==="result"){show("result");renderResult();confetti();}
 if(state.phase==="podium"){show("podium");renderPodium();}}
 function renderLobby(){
+if(!state)return;
 $("lobbyPlayers").innerHTML=state.players.map((p,i)=>`
 <div class="player" style="animation-delay:${i*70}ms"><b>🟢 ${esc(p.name)} ${p.id===state.hostId?"👑":""}</b>
 ${isHost&&p.id!==myId?`<button class="smallBtn danger" onclick="askKick('${p.id}')">Kick</button>`:""}</div>`).join("");
@@ -306,27 +348,44 @@ function askKick(id){let p=state.players.find(x=>x.id===id);
 openModal(`<h2>${esc(p.name)} kicken?</h2><button class="danger" onclick="kickPlayer('${id}')">Kicken</button><button class="dark" onclick="closeModal()">Abbrechen</button>`);}
 function kickPlayer(id){state.players=state.players.filter(p=>p.id!==id);delete state.scores[id];closeModal();sendState();onState();}
 function askLeave(){openModal(`<h2>Wirklich verlassen?</h2><button class="danger" onclick="leaveLobby()">Verlassen</button><button class="dark" onclick="closeModal()">Abbrechen</button>`);}
-function leaveLobby(){closeModal();if(ws)ws.send(JSON.stringify({type:"leave",id:myId}));localStorage.removeItem("rommeLobby");state=null;show("home");}
+function leaveLobby(){
+closeModal();
+if(mode==="offline"){state=null;show("home");return;}
+if(ws)ws.send(JSON.stringify({type:"leave",id:myId}));
+localStorage.removeItem("rommeLobby");state=null;show("home");}
 function startGame(){
 if(!isHost)return;
 state.phase="game";state.rounds=state.rules.rounds.value||10;state.scores={};
 state.players.forEach(p=>state.scores[p.id]=Array(state.rounds).fill(null));
 sendState();onState();}
 function switchTab(tab){["players","rules","table"].forEach(t=>{$("tab-"+t).style.display=t===tab?"block":"none";$("nav-"+t).classList.toggle("active",t===tab);});}
-function orderedPlayers(){let me=state.players.find(p=>p.id===myId);return me?[me,...state.players.filter(p=>p.id!==myId)]:state.players;}
+function orderedPlayers(){
+if(mode==="offline")return state.players;
+let me=state.players.find(p=>p.id===myId);
+return me?[me,...state.players.filter(p=>p.id!==myId)]:state.players;}
 function renderGame(){
 let active=document.querySelector(".bottomNav button.active");
 switchTab(active?active.id.replace("nav-",""):"players");
-$("tab-players").innerHTML=state.players.map((p,i)=>`
-<div class="player" style="animation-delay:${i*60}ms" ${isHost&&p.id!==myId?`onclick="askKick('${p.id}')"`:""}>
+$("tab-players").innerHTML=
+(mode==="offline"?`
+<div class="card">
+<input id="offlineName" placeholder="Spielername" maxlength="18">
+<button class="primary" onclick="addOfflinePlayer()">Spieler hinzufügen</button>
+</div>`:"")+
+state.players.map((p,i)=>`
+<div class="player" style="animation-delay:${i*60}ms"
+${mode==="online"&&isHost&&p.id!==myId?`onclick="askKick('${p.id}')"`:""}>
 <b>🟢 ${esc(p.name)} ${p.id===state.hostId?"👑":""}</b>
-${p.id===myId?`<button class="smallBtn dark" onclick="event.stopPropagation();askLeave()">🚪</button>`:""}</div>`).join("");
+${mode==="offline"&&p.id!==myId?`<button class="smallBtn danger" onclick="removeOfflinePlayer('${p.id}')">Entfernen</button>`:""}
+${p.id===myId?`<button class="smallBtn dark" onclick="event.stopPropagation();askLeave()">🚪</button>`:""}
+</div>`).join("");
 $("tab-rules").innerHTML=RULE_DEFS.filter(d=>d.type==="locked"||state.rules[d.id].on)
 .map((d,i)=>`<div class="rule ${d.type==="locked"?"locked":""}" style="animation-delay:${Math.min(i*20,400)}ms">
 <div class="ruleText">${d.type==="locked"?"🔒 "+esc(d.text):ruleText(d,state.rules[d.id],false)}</div></div>`).join("");
 renderTable();}
 function currentRound(){for(let r=0;r<state.rounds;r++)if(state.players.some(p=>state.scores[p.id][r]===null))return r;return state.rounds;}
 function canEdit(playerId,round){
+if(mode==="offline")return true;
 if(round>currentRound())return false;
 if(isHost)return true;
 return state.rules.selfScore.on&&playerId===myId&&round===currentRound();}
@@ -337,8 +396,8 @@ for(let r=0;r<state.rounds;r++){
 html+=`<tr><td>${isHost?`<button class="smallBtn danger" onclick="askRemoveRound(${r})">−</button>`:""} ${r+1}</td>`;
 players.forEach(p=>{
 let v=state.scores[p.id][r];
-let editable=canEdit(p.id,r)&&(v===null||isHost);
-html+=`<td class="${p.id===myId?"me":"grey"}">`+
+let editable=canEdit(p.id,r)&&(mode==="offline"||v===null||isHost);
+html+=`<td class="${mode==="offline"||p.id===myId?"me":"grey"}">`+
 (editable?`<button class="scoreBtn" onclick="editScore('${p.id}',${r})">${v===null?"-":v===0?"-":v}</button>`
 :(v===null?"":v===0?"-":v))+"</td>";});
 html+="</tr>";}
@@ -355,6 +414,7 @@ function saveScore(playerId,round,v){state.scores[playerId][round]=v;closeModal(
 function addRound(){if(!isHost)return;state.rounds++;state.players.forEach(p=>state.scores[p.id].push(null));sendState();renderTable();}
 function askRemoveRound(r){openModal(`<h2>Runde ${r+1} entfernen?</h2><button class="danger" onclick="removeRound(${r})">Entfernen</button><button class="dark" onclick="closeModal()">Abbrechen</button>`);}
 function removeRound(r){state.rounds--;state.players.forEach(p=>state.scores[p.id].splice(r,1));closeModal();sendState();renderTable();}
+
 function stats(){
 return state.players.map(p=>{
 let s=state.scores[p.id].map(v=>v||0);
@@ -431,8 +491,13 @@ function rematch(){
 if(!isHost)return;
 state.phase="game";
 state.players.forEach(p=>state.scores[p.id]=Array(state.rounds).fill(null));
-sendState();onState();}
-function endLobby(){if(!isHost)return;state.ended=true;sendState();localStorage.removeItem("rommeLobby");setTimeout(()=>show("home"),300);}
+sendState();onState();toast("Revanche 🔁");}
+function endLobby(){
+if(!isHost)return;
+if(mode==="offline"){state=null;show("home");return;}
+state.ended=true;sendState();localStorage.removeItem("rommeLobby");
+setTimeout(()=>show("home"),300);}
+
 let savedLobby=localStorage.getItem("rommeLobby");
 if(savedLobby&&myName)connect(savedLobby,false);
 </script>
